@@ -241,7 +241,7 @@ table.stb tr:hover td { background: var(--hover); }
 #resPage .spx { padding: 6px 12px; font-size: 13px; font-weight: bold; cursor: pointer; border-radius: 8px;
                 border: 1px solid var(--line); background: var(--head); color: var(--text); white-space: nowrap; }
 .resf { display: flex; gap: 6px; margin: 10px 0; }
-.resf button { padding: 5px 12px; font-size: 13px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+.resf button { white-space: nowrap; padding: 5px 12px; font-size: 13px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
 .resf button.on { background: #2f9e44; border-color: #2f9e44; color: #fff; font-weight: bold; }
 small.slp { color: var(--sub); font-size: 11.5px; }
 #tbody td:nth-child(4), #tbody .nw { white-space: nowrap; }   /* (11/7) 등급 S++ 한 줄 */
@@ -999,6 +999,12 @@ function slTxt(r) {
     if (!RULE10 || !x || !x.c10 || x.s10 !== "wait" || !(x.cp || tgtScore(x) >= 90)) return "";
     return `<br><small class="slp">${num(slv(x))}</small>`;
 }
+function wlTxt(r) {
+    const x = SIGX[r.code];
+    if (!RULE10 || !x || !x.c10 || x.s10 !== "wait" || !(x.cp || tgtScore(x) >= 90)) return "";
+    const lim = x.mid ? Math.round(x.mid * (tgtScore(x) >= 90 ? 1.02 : 1.01)) : null;
+    return `<br><small class="slp">${lim ? `익절 ${num(lim)}<br>` : ""}손절 ${num(slv(x))}</small>`;
+}
 function heldList() {
     if (!OWNV) return [];
     if (ACCT) {
@@ -1426,6 +1432,8 @@ function renderResPage() {
     if (!G || !G.rows) { $("resBody").innerHTML = `<div class="ftnone">실전 기록이 아직 없어요.</div>`; return; }
     const ALL = G.rows.filter((r) => r.m10).map((r) => { const m = { ...r, ...r.m10, live: r.m10.state === "wait", dret: null, dst: null };
         return OWNV || m.live || m.ret == null ? m : { ...m, ret: m.ret + (G.cost || 0) }; });
+    const inF = (r, f) => f === "live" ? r.live : !r.live && (r.state === f || (r.state === "end" && (f === "take" ? r.ret > 0 : r.ret <= 0)));
+    document.querySelectorAll("#resF button").forEach((x) => { x.textContent = `${{ live: "진행 중", take: "익절", stop: "손절" }[x.dataset.rf]} ${ALL.filter((r) => inF(r, x.dataset.rf)).length}`; });
     const R = ALL.filter((r) => !r.live), sg =(v) => v == null ? "-" : `<span class="${v > 0 ? "u" : v < 0 ? "d" : ""}">${v > 0 ? "+" : ""}${Number(v).toFixed(1)}%</span>`;
     const stat = (lab, rs, hi) => {
         if (!rs.length) return `<tr${hi ? ' class="hi"' : ""}><td>${lab}</td><td>0</td><td>-</td><td>-</td><td>-</td></tr>`;
@@ -1699,7 +1707,7 @@ function renderList() {
     $("tbody").innerHTML = rows.map((r) => `
         <tr data-c="${esc(r.code)}" class="${r.code === picked ? "pick" : ""}">
             <td class="l">${starBtn(r.code)}<b>${esc(r.name)}</b>${sigIcons(r)}${warnBadge(r)}<br><small>${esc(r.code)}</small></td>
-            <td>${num(r.price)}${slTxt(r)}</td>
+            <td>${num(r.price)}${watchOnly ? wlTxt(r) : slTxt(r)}</td>
             <td><b>${r[FM().score] == null ? "-" : num(r[FM().score])}</b>${mode === "short" && r.sname ? `<br><small class="snm">${r.sname}</small>` : ""}</td>
             <td>${gTxt(r, r[FM().grade])}</td>
             <td>${esc((mode === "short" ? r.phase : r[FM().phase]) ?? "데이터 부족").replace(/^타점 (\d+일)$/, '<span class="nw">타점 $1</span>')}</td>
