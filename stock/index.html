@@ -1345,10 +1345,6 @@ function renderSecPage() {
 function renderFtPage() {
     const dayRows = (k) => DATA.filter((r) => SIGX[r.code] && SIGX[r.code].days === k && r.ph !== "타점 지남" && isTgt(r, SIGX[r.code]));
     let rows = dayRows(0), last = 0;
-    if (!rows.length) {
-        const ds = DATA.filter((r) => SIGX[r.code] && SIGX[r.code].days > 0 && r.ph !== "타점 지남" && isTgt(r, SIGX[r.code])).map((r) => SIGX[r.code].days);
-        if (ds.length) { last = Math.min(...ds); rows = dayRows(last); }
-    }
     rows.sort((a, b) => {
         const x = SIGX[a.code], y = SIGX[b.code];
         if (RULE10) {
@@ -1401,16 +1397,15 @@ function renderFtPage() {
                 <span class="tt">${[HS ? "" : `<b>${num(r.score)}점</b>${qtUp(r) ? ` <b>${esc(r.grade)}++</b>` : ""}${r.sname ? ` <b class="snm">${r.sname}</b>` : ""}`, esc(r.phase || "")].filter(Boolean).join(" · ")}</span></div>
             <div class="r2">현재가 ${num(r.price)}원 · 익절까지 ${toTake(r)} · ${t.join(" · ")}${indLine(r) ? `<br>${indLine(r)}` : ""}${ow.length ? `<br>${ow.join(" · ")}` : ""}${l3 ? `<br>${l3}` : ""}</div>${pn}</div>`;
     };
-    const mixN = rows.length + (META.t2 || []).length + (META.t3 || []).length;
+    const T2 = t2Cards(), T3 = t3Cards(), mixN = rows.length + T2.length + T3.length;   // (12/14) 2nd = 오늘 산 것 · 3rd = 오늘 캐치만
     const body = () => {
         const day = String(META.updated || "").slice(0, 10);
         const hk = (v) => { let h = 2166136261; for (const c of day + "|" + v) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
-        return [...rows.map((r) => [r.code, card(r)]), ...t2Cards(), ...t3Cards()]
+        return [...rows.map((r) => [r.code, card(r)]), ...T2, ...T3]
             .sort((a, b) => hk(a[0]) - hk(b[0])).map((x) => x[1]).join("");
     };
     if (HS) {
-        const nT = rows.filter((r) => SIGX[r.code].days === 0).length + (META.t3 || []).filter((x) => x.today).length;
-        $("ftBody").innerHTML = mixN ? `<p class="sub">${nT ? `오늘 캐치 <span class="nw">${nT}종목</span> · ` : ""}<span class="nw">전체 ${mixN}종목</span></p>${body()}`
+        $("ftBody").innerHTML = mixN ? `<p class="sub">오늘 캐치 <span class="nw">${mixN}종목</span></p>${body()}`   // (12/14) 오늘 캐치만 ('전체 N종목' 뺌)
             : `<div class="ftnone">오늘 캐치한 종목이 없어요.</div>`;
         return;
     }
@@ -1418,15 +1413,16 @@ function renderFtPage() {
         $("ftBody").innerHTML = `<p class="sub">오늘 캐치한 종목이 없어요 · <span class="nw"><b>마지막 캐치 ${sdd(SIGX[rows[0].code].d)}</b> (${last}일 전)</span> · <span class="nw">${mixN}종목</span></p>${body()}`;
         return;
     }
-    $("ftBody").innerHTML = rows.length
+    $("ftBody").innerHTML = mixN
         ? `<p class="sub">오늘 캐치 <span class="nw">${mixN}종목</span> · ${HS ? "" : `<b>100점 ${s100}개 · 95점 ${s95}개 · 90점 ${s90}개</b> · `}타점 ${now}개${cld ? ` · 구름 보유 ${cld}개` : ""}${TODAY.length ? ` · <b>오늘 살 종목 ${TODAY.length}개${TODAY.length > 10 ? " (위 10건만 삼)" : ""}</b>` : ""}</p>${body()}`
-        : `<div class="ftnone">오늘 캐치한 종목이 없어요.</div>${body()}`;
+        : `<div class="ftnone">오늘 캐치한 종목이 없어요.</div>`;
 }
+const ftDay = () => String(META.updated || "").slice(0, 10).replace(/-/g, "");   // (12/14) TODAY 날짜 YYYYMMDD
 function t2Cards() {
-    return (META.t2 || []).map((x) => {
+    return (META.t2 || []).filter((x) => x.st === "hold" && x.bd === ftDay()).map((x) => {   // (12/14) TODAY = 오늘 산 2nd 만 (눌림 기다림·산 뒤 진행 중 뺌)
         const r = DATA.find((q) => q.code === x.code), px = r ? r.price : x.now;
         const s1 = `<span class="nw">${HS ? "캐치" : "첫 캐치"} ${sdd(x.sd)}${x.xd ? ` · 익절 ${sdd(x.xd)}` : ""}</span>`;
-        let s2 = (x.st === "hold" || HS ? "진행 중" : "눌림 기다림") + (HS ? " · " + slTp(px, x.sl, x.tp) : "");
+        let s2 = (x.st === "hold" ? "오늘 캐치" : "눌림 기다림") + (HS ? " · " + slTp(px, x.sl, x.tp) : "");
         if (OWNV) s2 = x.st === "hold"
             ? `<b>보유</b> ${sdd(x.bd)} ${num(x.bp)}원 매수 · 지금 ${x.ret > 0 ? "+" : ""}${x.ret}% · 손절 종가 ${num(x.sl)}원 아래 (${x.sn} · 지금 ${nowP(x.sl, px)}) · 익절 ${num(x.tp)}원 (지금 ${nowP(x.tp, px)})`
             : `매수 지정가 <b>${num(x.ln)}원</b> (내일 아침) · 손절 종가 매수가 -12.5% (지수 빠지면 더) · 익절 ${num(x.tp)}원 (지금 ${nowP(x.tp, px)})<br>${t23Amt("2nd", x)}`;
@@ -1440,7 +1436,7 @@ function t2Html() {
     return T.length ? `<p class="sub t2s"><b class="snm">2nd</b> <span class="nw">${T.length}종목</span></p>${T.map((x) => x[1]).join("")}` : "";
 }
 function t3Cards() {
-    return (META.t3 || []).map((x) => {
+    return (META.t3 || []).filter((x) => x.today).map((x) => {   // (12/14) TODAY = 오늘 캐치한 3rd 만 (산 뒤 진행 중 뺌)
         const r = DATA.find((q) => q.code === x.code), px = r ? r.price : x.now;
         const s1 = `<span class="nw">캐치 ${sdd(x.d)}${x.today ? " (오늘)" : ""}</span>`;
         let s2 = (x.today ? "오늘 캐치" : "진행 중") + (HS ? " · " + slTp(px, x.sl, x.tp) : "");
