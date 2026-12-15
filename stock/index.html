@@ -179,6 +179,7 @@ table.cdt tbody tr[data-cd]:hover td { background: var(--hover); }
                border: 1px solid var(--line); border-radius: 12px; padding: 16px 16px 20px; font-size: 14px; }
 #ftPage .sphead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 #ftPage h2 { margin: 0; font-size: 18px; }
+#ftPage .ftdate { color: var(--sub); font-size: 12.5px; margin: 4px 0 0; }   /* (12/15) TODAY 날짜 줄 */
 #ftPage .sub { color: var(--sub); font-size: 12.5px; margin: 6px 0 10px; }
 #ftPage .sub b { color: #e03131; }
 #ftPage .spx { padding: 6px 12px; font-size: 13px; font-weight: bold; cursor: pointer; border-radius: 8px;
@@ -862,6 +863,7 @@ table.heat th.hs small.fl { margin-top: 2px; }
 <div id="ftPage" aria-hidden="true">
     <div class="box">
         <div class="sphead"><h2>TODAY SPECIAL</h2></div>
+        <div id="ftDate" class="ftdate"></div>
         <div id="ftBody"></div>
     </div>
 </div>
@@ -1343,6 +1345,10 @@ function renderSecPage() {
     }).join("");
 }
 function renderFtPage() {
+    {   // (12/15) 제목 아래 '12/15 (화) 장 마감 기준' (화면 만든 날 META.updated)
+        const u = String(META.updated || "").slice(0, 10), dt = new Date(u + "T12:00:00");
+        $("ftDate").textContent = isNaN(dt) ? "" : `${u.slice(5, 7)}/${u.slice(8, 10)} (${"일월화수목금토"[dt.getDay()]}) 장 마감 기준`;
+    }
     const dayRows = (k) => DATA.filter((r) => SIGX[r.code] && SIGX[r.code].days === k && r.ph !== "타점 지남" && isTgt(r, SIGX[r.code]));
     let rows = dayRows(0), last = 0;
     rows.sort((a, b) => {
